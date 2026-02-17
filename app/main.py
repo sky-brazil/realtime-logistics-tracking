@@ -32,6 +32,12 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
 def _calculate_eta(current_eta: float, status_value: str) -> float:
     status = status_value.lower()
     if status in {"picked_up", "in_transit"}:
@@ -156,7 +162,7 @@ def evaluate_sla_alerts(db: Session = Depends(get_db)) -> dict[str, int]:
     for shipment in shipments:
         if shipment.status == "delivered":
             continue
-        if shipment.sla_deadline > now:
+        if as_utc(shipment.sla_deadline) > now:
             continue
 
         existing = db.scalar(
